@@ -1,0 +1,67 @@
+{
+  "name": "@ajsai47/tanstack-ai-claude-mem",
+  "version": "0.1.0",
+  "description": "Community MemoryAdapter for @tanstack/ai-memory backed by Claude-Mem (local stdio MCP claude-mem@17.18.1, hosted OAuth 2.1 Streamable-HTTP MCP at https://cmem.ai/api/mcp, or local worker HTTP).",
+  "license": "MIT",
+  "homepage": "https://github.com/thedotmack/claude-mem",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ajsai47/tanstack-ai-claude-mem.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ajsai47/tanstack-ai-claude-mem/issues"
+  },
+  "author": {
+    "name": "ajsai47"
+  },
+  "keywords": [
+    "tanstack",
+    "tanstack-ai",
+    "ai",
+    "memory",
+    "claude-mem",
+    "mcp"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "oxlint --no-ignore src tests",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@tanstack/ai": ">=1.0.0",
+    "@tanstack/ai-memory": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/ai": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tanstack/ai": "^1.15.0",
+    "@tanstack/ai-memory": "^1.1.0",
+    "@types/node": "^22.10.0",
+    "oxlint": "^1.11.0",
+    "typescript": "^5.8.2",
+    "vitest": "^4.1.12"
+  }
+}
