@@ -8,7 +8,7 @@ import type {
   RecallResult,
   SaveReceipt,
 } from '@tanstack/ai-memory'
-import { scopeToProject } from './scope'
+import { scopeToProject } from './scope.js'
 import {
   createMcpClientTransport,
   createMcpHttpTransport,
@@ -17,7 +17,7 @@ import {
   type McpHttpTransportOptions,
   type McpToolCaller,
   type WorkerTransportOptions,
-} from './transport'
+} from './transport.js'
 
 export interface ClaudeMemOptions {
   /**

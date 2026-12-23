@@ -1,5 +1,5 @@
-export { claudeMem, type ClaudeMemOptions } from './adapter'
-export { scopeToProject } from './scope'
+export { claudeMem, type ClaudeMemOptions } from './adapter.js'
+export { scopeToProject } from './scope.js'
 export {
   CLAUDE_MEM_DEFAULT_WORKER_URL,
   CLAUDE_MEM_HOSTED_MCP_URL,
@@ -17,4 +17,4 @@ export {
   type McpToolCaller,
   type StdioMcpDescriptor,
   type WorkerTransportOptions,
-} from './transport'
+} from './transport.js'
