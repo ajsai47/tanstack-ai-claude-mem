@@ -1,0 +1,7 @@
+
+# Claude-Mem (@ajsai47/tanstack-ai-claude-mem)
+# Mode: "worker" (default, local http://127.0.0.1:37777) or "mcp-http" (https://cmem.ai/api/mcp)
+CLAUDE_MEM_MODE=worker
+CLAUDE_MEM_WORKER_URL=http://127.0.0.1:37777
+CLAUDE_MEM_MCP_URL=https://cmem.ai/api/mcp
+CLAUDE_MEM_PROJECT_PREFIX=tanstack-ai

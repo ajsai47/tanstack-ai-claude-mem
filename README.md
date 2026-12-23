@@ -10,6 +10,25 @@ Community [`MemoryAdapter`](https://tanstack.com/ai) for `@tanstack/ai-memory` b
 npm install @ajsai47/tanstack-ai-claude-mem @tanstack/ai-memory @tanstack/ai
 ```
 
+### Scaffold with TanStack CLI (Remote Add-on)
+
+Create a new TanStack Start + TanStack AI app pre-wired with `memoryMiddleware({ adapter: claudeMem(...) })`, `.env.local` defaults, and an interactive `/demo/claude-mem` route in one command:
+
+```bash
+npx @tanstack/cli create my-app \
+  --add-ons https://raw.githubusercontent.com/ajsai47/tanstack-ai-claude-mem/main/addon/add-on.json
+```
+
+Pass `--no-examples` to scaffold only `src/integrations/claude-mem/memory.ts`, `.env.local`, and dependencies without the demo routes.
+
+### Agent Skills (TanStack Intent)
+
+This package ships an official [TanStack Intent](https://tanstack.com/intent) Agent Skill (`skills/tanstack-ai-claude-mem/SKILL.md`) for coding agents. After installing the package, sync skills into your agent configuration with:
+
+```bash
+npx @tanstack/intent install
+```
+
 ## Quick Start
 
 ### Local Claude-Mem worker (opt-in)

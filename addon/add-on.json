@@ -1,0 +1,70 @@
+{
+  "id": "claude-mem",
+  "name": "Claude-Mem",
+  "version": "0.1.2",
+  "description": "Persistent cross-session memory for TanStack AI powered by Claude-Mem (@ajsai47/tanstack-ai-claude-mem).",
+  "author": "ajsai47",
+  "license": "MIT",
+  "link": "https://github.com/thedotmack/claude-mem",
+  "type": "add-on",
+  "phase": "add-on",
+  "category": "api",
+  "modes": [
+    "file-router"
+  ],
+  "dependsOn": [
+    "ai"
+  ],
+  "routes": [
+    {
+      "icon": "Brain",
+      "url": "/demo/claude-mem",
+      "name": "Claude-Mem",
+      "path": "src/routes/demo/claude-mem.tsx",
+      "jsName": "ClaudeMemDemo"
+    }
+  ],
+  "packageAdditions": {
+    "dependencies": {
+      "@ajsai47/tanstack-ai-claude-mem": "latest",
+      "@tanstack/ai-memory": "latest"
+    }
+  },
+  "envVars": [
+    {
+      "name": "CLAUDE_MEM_MODE",
+      "description": "Claude-Mem transport mode: \"worker\" (local HTTP) or \"mcp-http\" (hosted OAuth 2.1 MCP).",
+      "default": "worker",
+      "required": false,
+      "file": ".env.local"
+    },
+    {
+      "name": "CLAUDE_MEM_WORKER_URL",
+      "description": "Local or HTTPS Claude-Mem worker base URL (used when CLAUDE_MEM_MODE=worker).",
+      "default": "http://127.0.0.1:37777",
+      "required": false,
+      "file": ".env.local"
+    },
+    {
+      "name": "CLAUDE_MEM_MCP_URL",
+      "description": "Streamable-HTTP MCP endpoint URL (used when CLAUDE_MEM_MODE=mcp-http).",
+      "default": "https://cmem.ai/api/mcp",
+      "required": false,
+      "file": ".env.local"
+    },
+    {
+      "name": "CLAUDE_MEM_PROJECT_PREFIX",
+      "description": "Namespace prefix used when encoding MemoryScope into Claude-Mem project keys.",
+      "default": "tanstack-ai",
+      "required": false,
+      "file": ".env.local"
+    }
+  ],
+  "files": {
+    "_dot_env.local.append": "\n# Claude-Mem (@ajsai47/tanstack-ai-claude-mem)\n# Mode: \"worker\" (default, local http://127.0.0.1:37777) or \"mcp-http\" (https://cmem.ai/api/mcp)\nCLAUDE_MEM_MODE=worker\nCLAUDE_MEM_WORKER_URL=http://127.0.0.1:37777\nCLAUDE_MEM_MCP_URL=https://cmem.ai/api/mcp\nCLAUDE_MEM_PROJECT_PREFIX=tanstack-ai\n",
+    "src/integrations/claude-mem/memory.ts": "import {\n  memoryMiddleware,\n  type MemoryAdapter,\n  type MemoryScope,\n} from '@tanstack/ai-memory'\nimport {\n  CLAUDE_MEM_DEFAULT_WORKER_URL,\n  CLAUDE_MEM_HOSTED_MCP_URL,\n  claudeMem,\n} from '@ajsai47/tanstack-ai-claude-mem'\n\nexport interface ClaudeMemAdapterConfig {\n  /** Optional dynamic OAuth 2.1 access token resolver for `mcp-http` mode. */\n  getAccessToken?: () => Promise<string | undefined> | string | undefined\n}\n\n/**\n * Creates a Claude-Mem {@link MemoryAdapter} configured from environment variables:\n * - `CLAUDE_MEM_MODE`: `'worker'` (default) or `'mcp-http'`\n * - `CLAUDE_MEM_WORKER_URL`: local or HTTPS worker URL (default `http://127.0.0.1:37777`)\n * - `CLAUDE_MEM_MCP_URL`: Streamable-HTTP MCP URL (default `https://cmem.ai/api/mcp`)\n * - `CLAUDE_MEM_PROJECT_PREFIX`: project namespace prefix (default `'tanstack-ai'`)\n */\nexport function createClaudeMemAdapter(\n  config: ClaudeMemAdapterConfig = {},\n): MemoryAdapter {\n  const mode = process.env.CLAUDE_MEM_MODE === 'mcp-http' ? 'mcp-http' : 'worker'\n  const projectPrefix = process.env.CLAUDE_MEM_PROJECT_PREFIX ?? 'tanstack-ai'\n\n  if (mode === 'mcp-http') {\n    return claudeMem({\n      mode: 'mcp-http',\n      projectPrefix,\n      mcpHttp: {\n        url: process.env.CLAUDE_MEM_MCP_URL ?? CLAUDE_MEM_HOSTED_MCP_URL,\n        getAccessToken: config.getAccessToken,\n      },\n    })\n  }\n\n  return claudeMem({\n    mode: 'worker',\n    projectPrefix,\n    worker: {\n      baseUrl: process.env.CLAUDE_MEM_WORKER_URL ?? CLAUDE_MEM_DEFAULT_WORKER_URL,\n    },\n  })\n}\n\nexport const claudeMemMemory = createClaudeMemAdapter()\n\n/**\n * Convenience helper that wraps {@link memoryMiddleware} with the shared\n * Claude-Mem adapter. Always derive `scope` from server-verified session state\n * in production — never trust a client-supplied `userId` or `tenantId`.\n */\nexport function claudeMemMiddleware(\n  scope: MemoryScope | (() => MemoryScope),\n) {\n  return memoryMiddleware({\n    adapter: claudeMemMemory,\n    scope: typeof scope === 'function' ? scope : () => scope,\n  })\n}\n",
+    "src/routes/demo/api.claude-mem.ts": "import { createFileRoute } from '@tanstack/react-router'\nimport { chat, toServerSentEventsResponse } from '@tanstack/ai'\nimport { anthropicText } from '@tanstack/ai-anthropic'\nimport { openaiText } from '@tanstack/ai-openai'\nimport { geminiText } from '@tanstack/ai-gemini'\nimport { ollamaText } from '@tanstack/ai-ollama'\n\nimport {\n  claudeMemMemory,\n  claudeMemMiddleware,\n} from '#/integrations/claude-mem/memory'\n\nfunction resolveTextAdapter() {\n  if (process.env.ANTHROPIC_API_KEY) {\n    return anthropicText('claude-haiku-4-5')\n  }\n  if (process.env.OPENAI_API_KEY) {\n    return openaiText('gpt-4o')\n  }\n  if (process.env.GEMINI_API_KEY) {\n    return geminiText('gemini-2.5-flash')\n  }\n  return ollamaText('mistral:7b')\n}\n\nexport const Route = createFileRoute('/demo/api/claude-mem')({\n  server: {\n    handlers: {\n      GET: async ({ request }) => {\n        const url = new URL(request.url)\n        const threadId = url.searchParams.get('threadId')?.trim() || 'claude-mem-demo'\n        // Replace with your authenticated server session userId in production.\n        const userId = 'demo-user'\n        const facts = claudeMemMemory.listFacts\n          ? await claudeMemMemory.listFacts({ threadId, userId })\n          : []\n        return Response.json({ threadId, facts })\n      },\n      POST: async ({ request }) => {\n        if (request.signal.aborted) {\n          return new Response(null, { status: 499 })\n        }\n\n        const abortController = new AbortController()\n\n        try {\n          const body = await request.json()\n          const { messages, threadId } = body\n          const resolvedThreadId =\n            typeof threadId === 'string' && threadId.trim()\n              ? threadId.trim()\n              : 'claude-mem-demo'\n\n          // Derive scope server-side from your auth session in production.\n          const scope = { threadId: resolvedThreadId, userId: 'demo-user' }\n\n          const stream = chat({\n            adapter: resolveTextAdapter(),\n            messages,\n            threadId: resolvedThreadId,\n            abortController,\n            middleware: [claudeMemMiddleware(scope)],\n          })\n\n          return toServerSentEventsResponse(stream, { abortController })\n        } catch (error: unknown) {\n          if (\n            (error instanceof Error && error.name === 'AbortError') ||\n            abortController.signal.aborted\n          ) {\n            return new Response(null, { status: 499 })\n          }\n          return Response.json(\n            { error: 'Failed to process Claude-Mem chat request' },\n            { status: 500 },\n          )\n        }\n      },\n    },\n  },\n})\n",
+    "src/routes/demo/claude-mem.tsx": "import { useCallback, useEffect, useState } from 'react'\nimport { createFileRoute } from '@tanstack/react-router'\nimport { fetchServerSentEvents, useChat } from '@tanstack/ai-react'\nimport { Brain, RefreshCw, Send, Square } from 'lucide-react'\n\nconst DEMO_THREAD_ID = 'claude-mem-demo'\n\ninterface StoredFact {\n  id: string\n  text: string\n  createdAt?: string\n}\n\nexport const Route = createFileRoute('/demo/claude-mem')({\n  component: ClaudeMemDemo,\n})\n\nfunction ClaudeMemDemo() {\n  const [input, setInput] = useState('')\n  const [facts, setFacts] = useState<Array<StoredFact>>([])\n  const [loadingFacts, setLoadingFacts] = useState(false)\n\n  const { messages, sendMessage, isLoading, stop } = useChat({\n    threadId: DEMO_THREAD_ID,\n    connection: fetchServerSentEvents('/demo/api/claude-mem'),\n  })\n\n  const refreshFacts = useCallback(async () => {\n    setLoadingFacts(true)\n    try {\n      const res = await fetch(\n        `/demo/api/claude-mem?threadId=${encodeURIComponent(DEMO_THREAD_ID)}`,\n      )\n      if (res.ok) {\n        const data = (await res.json()) as { facts?: Array<StoredFact> }\n        setFacts(data.facts ?? [])\n      }\n    } finally {\n      setLoadingFacts(false)\n    }\n  }, [])\n\n  useEffect(() => {\n    void refreshFacts()\n  }, [refreshFacts, messages.length])\n\n  const handleSubmit = (e: React.FormEvent) => {\n    e.preventDefault()\n    const trimmed = input.trim()\n    if (!trimmed || isLoading) return\n    sendMessage(trimmed)\n    setInput('')\n  }\n\n  return (\n    <main className=\"mx-auto max-w-4xl px-4 py-8\">\n      <header className=\"mb-6 flex items-center justify-between gap-4\">\n        <div className=\"flex items-center gap-3\">\n          <Brain className=\"h-6 w-6\" />\n          <div>\n            <h1 className=\"text-2xl font-semibold\">Claude-Mem + TanStack AI</h1>\n            <p className=\"text-sm opacity-75\">\n              Cross-session memory via{' '}\n              <code>@ajsai47/tanstack-ai-claude-mem</code> and{' '}\n              <code>memoryMiddleware</code>.\n            </p>\n          </div>\n        </div>\n        <button\n          type=\"button\"\n          onClick={() => void refreshFacts()}\n          disabled={loadingFacts}\n          className=\"inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm\"\n        >\n          <RefreshCw\n            className={`h-4 w-4 ${loadingFacts ? 'animate-spin' : ''}`}\n          />\n          Refresh memories\n        </button>\n      </header>\n\n      <div className=\"grid gap-6 md:grid-cols-3\">\n        <section className=\"flex flex-col rounded-xl border p-4 md:col-span-2\">\n          <div className=\"mb-4 min-h-72 flex-1 space-y-3 overflow-y-auto\">\n            {messages.length === 0 ? (\n              <p className=\"text-sm opacity-70\">\n                Tell the assistant a preference or decision, then ask about it\n                later. Memories persist in your configured Claude-Mem worker or\n                hosted MCP endpoint.\n              </p>\n            ) : (\n              messages.map((message) => {\n                const text = message.parts\n                  .filter(\n                    (part): part is { type: 'text'; content: string } =>\n                      part.type === 'text' && typeof part.content === 'string',\n                  )\n                  .map((part) => part.content)\n                  .join('')\n\n                return (\n                  <div\n                    key={message.id}\n                    className=\"rounded-lg border p-3 text-sm\"\n                  >\n                    <div className=\"mb-1 text-xs font-semibold uppercase opacity-60\">\n                      {message.role}\n                    </div>\n                    <div className=\"whitespace-pre-wrap\">{text}</div>\n                  </div>\n                )\n              })\n            )}\n          </div>\n\n          <form onSubmit={handleSubmit} className=\"flex gap-2\">\n            <input\n              type=\"text\"\n              value={input}\n              onChange={(e) => setInput(e.target.value)}\n              placeholder=\"Share a fact to remember or ask a follow-up...\"\n              className=\"flex-1 rounded-lg border px-3 py-2 text-sm\"\n            />\n            {isLoading ? (\n              <button\n                type=\"button\"\n                onClick={stop}\n                className=\"inline-flex items-center gap-1 rounded-lg border px-4 py-2 text-sm\"\n              >\n                <Square className=\"h-4 w-4\" />\n                Stop\n              </button>\n            ) : (\n              <button\n                type=\"submit\"\n                disabled={!input.trim()}\n                className=\"inline-flex items-center gap-1 rounded-lg border px-4 py-2 text-sm disabled:opacity-50\"\n              >\n                <Send className=\"h-4 w-4\" />\n                Send\n              </button>\n            )}\n          </form>\n        </section>\n\n        <aside className=\"rounded-xl border p-4\">\n          <h2 className=\"mb-3 text-sm font-semibold\">\n            Saved Memories ({facts.length})\n          </h2>\n          {facts.length === 0 ? (\n            <p className=\"text-xs opacity-70\">\n              No saved memories yet for thread <code>{DEMO_THREAD_ID}</code>.\n              Start a local Claude-Mem worker (<code>127.0.0.1:37777</code>) or\n              configure <code>CLAUDE_MEM_MODE=mcp-http</code>.\n            </p>\n          ) : (\n            <ul className=\"space-y-2 text-xs\">\n              {facts.map((fact) => (\n                <li key={fact.id} className=\"rounded-lg border p-2\">\n                  <div className=\"whitespace-pre-wrap\">{fact.text}</div>\n                </li>\n              ))}\n            </ul>\n          )}\n        </aside>\n      </div>\n    </main>\n  )\n}\n"
+  },
+  "deletedFiles": []
+}
