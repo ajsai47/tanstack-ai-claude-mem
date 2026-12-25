@@ -281,6 +281,7 @@ export function createWorkerTransport(
       const extraHeaders = options.getHeaders ? await options.getHeaders() : {}
       const headers: Record<string, string> = {
         Accept: 'application/json',
+        'User-Agent': 'claude-mem-tanstack-ai/0.1.2',
         ...extraHeaders,
       }
       if (body !== undefined) {
